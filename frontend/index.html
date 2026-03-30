@@ -1,0 +1,1387 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>NEXAMED — Nexo entre Paciente y Medicamento</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;0,9..40,600;0,9..40,700;1,9..40,400&family=Space+Mono:wght@400;700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+:root {
+  --bg: #0a0e1a;
+  --surface: #111827;
+  --surface2: #1a2235;
+  --surface3: #212d42;
+  --border: #1e2d45;
+  --border2: #2a3a55;
+  --text: #e8edf5;
+  --text2: #8899b4;
+  --text3: #4a5a75;
+  --accent: #00d4ff;
+  --accent2: #0099cc;
+  --green: #00e5a0;
+  --red: #ff4d6d;
+  --orange: #ff8c42;
+  --yellow: #ffd166;
+  --purple: #b48af7;
+  --med1: #ff6b35;
+  --med2: #00d4ff;
+  --radius: 12px;
+  --radius-sm: 8px;
+  --shadow: 0 4px 24px rgba(0,0,0,.5);
+  --shadow-lg: 0 8px 48px rgba(0,0,0,.6);
+  --font: 'DM Sans', sans-serif;
+  --font-mono: 'Space Mono', monospace;
+  --sidebar: 260px;
+  --topbar: 64px;
+  --transition: all .2s cubic-bezier(.4,0,.2,1);
+}
+
+html { font-size: 14px; }
+body { font-family: var(--font); background: var(--bg); color: var(--text); min-height: 100vh; overflow-x: hidden; }
+
+/* ── Scrollbar ── */
+::-webkit-scrollbar { width: 6px; }
+::-webkit-scrollbar-track { background: var(--surface); }
+::-webkit-scrollbar-thumb { background: var(--border2); border-radius: 3px; }
+
+/* ── Auth Screen ── */
+#auth-screen {
+  position: fixed; inset: 0; z-index: 1000;
+  display: flex; align-items: center; justify-content: center;
+  background: radial-gradient(ellipse at 30% 20%, #0d1f3c 0%, #0a0e1a 60%, #050810 100%);
+}
+.auth-bg-grid {
+  position: absolute; inset: 0; pointer-events: none;
+  background-image: linear-gradient(var(--border) 1px, transparent 1px), linear-gradient(90deg, var(--border) 1px, transparent 1px);
+  background-size: 60px 60px; opacity: .3;
+  mask-image: radial-gradient(ellipse 80% 80% at 50% 50%, black, transparent);
+}
+.auth-glow {
+  position: absolute; width: 600px; height: 600px; border-radius: 50%;
+  background: radial-gradient(circle, rgba(0,212,255,.08) 0%, transparent 70%);
+  left: 50%; top: 50%; transform: translate(-50%,-50%);
+}
+.auth-card {
+  position: relative; width: 420px;
+  background: var(--surface);
+  border: 1px solid var(--border2);
+  border-radius: 20px;
+  padding: 48px 44px;
+  box-shadow: var(--shadow-lg), 0 0 80px rgba(0,212,255,.05);
+}
+.auth-logo { display: flex; align-items: center; gap: 12px; margin-bottom: 36px; }
+.auth-logo-icon {
+  width: 44px; height: 44px; border-radius: 10px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  display: flex; align-items: center; justify-content: center; font-size: 20px;
+}
+.auth-logo h1 { font-size: 22px; font-weight: 700; letter-spacing: -.5px; }
+.auth-logo span { font-size: 12px; color: var(--text2); display: block; font-weight: 400; }
+.auth-title { font-size: 18px; font-weight: 600; margin-bottom: 6px; }
+.auth-subtitle { color: var(--text2); font-size: 13px; margin-bottom: 28px; }
+.auth-demo {
+  background: rgba(0,212,255,.06); border: 1px solid rgba(0,212,255,.2);
+  border-radius: var(--radius-sm); padding: 10px 14px; margin-bottom: 24px;
+  font-size: 12px; color: var(--text2);
+}
+.auth-demo code { color: var(--accent); font-family: var(--font-mono); font-size: 11px; }
+
+/* ── Form Elements ── */
+.form-group { margin-bottom: 16px; }
+.form-label { display: block; font-size: 12px; font-weight: 500; color: var(--text2); margin-bottom: 6px; text-transform: uppercase; letter-spacing: .5px; }
+.form-control {
+  width: 100%; padding: 11px 14px;
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius-sm); color: var(--text); font-family: var(--font); font-size: 14px;
+  transition: var(--transition); outline: none;
+}
+.form-control:focus { border-color: var(--accent); box-shadow: 0 0 0 3px rgba(0,212,255,.12); }
+.form-control::placeholder { color: var(--text3); }
+select.form-control { cursor: pointer; }
+
+/* ── Buttons ── */
+.btn {
+  display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+  padding: 10px 20px; border-radius: var(--radius-sm);
+  font-family: var(--font); font-size: 13px; font-weight: 600;
+  cursor: pointer; border: none; transition: var(--transition); white-space: nowrap;
+}
+.btn-primary { background: var(--accent); color: #000; }
+.btn-primary:hover { background: #33ddff; transform: translateY(-1px); box-shadow: 0 4px 16px rgba(0,212,255,.3); }
+.btn-secondary { background: var(--surface3); color: var(--text); border: 1px solid var(--border2); }
+.btn-secondary:hover { background: var(--border2); }
+.btn-danger { background: rgba(255,77,109,.15); color: var(--red); border: 1px solid rgba(255,77,109,.3); }
+.btn-danger:hover { background: rgba(255,77,109,.25); }
+.btn-success { background: rgba(0,229,160,.12); color: var(--green); border: 1px solid rgba(0,229,160,.25); }
+.btn-success:hover { background: rgba(0,229,160,.2); }
+.btn-sm { padding: 6px 12px; font-size: 12px; }
+.btn-lg { padding: 13px 28px; font-size: 15px; }
+.btn-block { width: 100%; }
+.btn:disabled { opacity: .5; cursor: not-allowed; transform: none !important; }
+.btn-icon { width: 34px; height: 34px; padding: 0; }
+
+/* ── Layout ── */
+#app { display: none; }
+.sidebar {
+  position: fixed; top: 0; left: 0; width: var(--sidebar); height: 100vh;
+  background: var(--surface); border-right: 1px solid var(--border);
+  display: flex; flex-direction: column; z-index: 100; overflow-y: auto;
+}
+.sidebar-header { padding: 20px; border-bottom: 1px solid var(--border); }
+.sidebar-logo { display: flex; align-items: center; gap: 10px; }
+.logo-icon {
+  width: 36px; height: 36px; border-radius: 8px;
+  background: linear-gradient(135deg, var(--accent2), var(--accent));
+  display: flex; align-items: center; justify-content: center; font-size: 16px; flex-shrink: 0;
+}
+.logo-text h2 { font-size: 16px; font-weight: 700; }
+.logo-text span { font-size: 10px; color: var(--text2); text-transform: uppercase; letter-spacing: 1px; }
+.sidebar-nav { flex: 1; padding: 16px 10px; }
+.nav-section { margin-bottom: 24px; }
+.nav-section-title { font-size: 10px; font-weight: 600; color: var(--text3); text-transform: uppercase; letter-spacing: 1.2px; padding: 0 10px; margin-bottom: 6px; }
+.nav-item {
+  display: flex; align-items: center; gap: 10px;
+  padding: 9px 12px; border-radius: 8px; cursor: pointer;
+  font-size: 13px; font-weight: 500; color: var(--text2);
+  transition: var(--transition); margin-bottom: 2px; position: relative;
+}
+.nav-item:hover { background: var(--surface2); color: var(--text); }
+.nav-item.active { background: rgba(0,212,255,.1); color: var(--accent); }
+.nav-item .nav-icon { font-size: 16px; width: 20px; text-align: center; }
+.nav-badge { margin-left: auto; background: var(--red); color: #fff; font-size: 10px; font-weight: 700; padding: 2px 6px; border-radius: 10px; }
+.sidebar-footer { padding: 16px; border-top: 1px solid var(--border); }
+.user-card { display: flex; align-items: center; gap: 10px; padding: 10px; border-radius: 8px; background: var(--surface2); cursor: pointer; transition: var(--transition); }
+.user-card:hover { background: var(--surface3); }
+.user-avatar { width: 32px; height: 32px; border-radius: 50%; background: linear-gradient(135deg, var(--purple), var(--accent)); display: flex; align-items: center; justify-content: center; font-size: 13px; font-weight: 700; color: #000; flex-shrink: 0; }
+.user-info { flex: 1; overflow: hidden; }
+.user-name { font-size: 12px; font-weight: 600; truncate; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.user-role { font-size: 10px; color: var(--text2); text-transform: capitalize; }
+
+.topbar {
+  position: fixed; top: 0; left: var(--sidebar); right: 0; height: var(--topbar);
+  background: var(--surface); border-bottom: 1px solid var(--border);
+  display: flex; align-items: center; padding: 0 28px; gap: 16px; z-index: 99;
+}
+.topbar-title { font-size: 16px; font-weight: 600; flex: 1; }
+.topbar-actions { display: flex; align-items: center; gap: 10px; }
+
+.main {
+  margin-left: var(--sidebar); margin-top: var(--topbar);
+  min-height: calc(100vh - var(--topbar));
+  padding: 28px;
+}
+
+/* ── Pages ── */
+.page { display: none; }
+.page.active { display: block; }
+
+/* ── Cards ── */
+.card { background: var(--surface); border: 1px solid var(--border); border-radius: var(--radius); }
+.card-header { padding: 18px 22px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.card-title { font-size: 14px; font-weight: 600; }
+.card-body { padding: 22px; }
+
+/* ── Stats Grid ── */
+.stats-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 18px; margin-bottom: 24px; }
+.stat-card {
+  background: var(--surface); border: 1px solid var(--border);
+  border-radius: var(--radius); padding: 20px 22px;
+  position: relative; overflow: hidden; transition: var(--transition);
+}
+.stat-card:hover { border-color: var(--border2); transform: translateY(-2px); box-shadow: var(--shadow); }
+.stat-card::before {
+  content: ''; position: absolute; top: 0; left: 0; right: 0; height: 3px;
+}
+.stat-card.accent::before { background: var(--accent); }
+.stat-card.green::before { background: var(--green); }
+.stat-card.orange::before { background: var(--med1); }
+.stat-card.blue::before { background: var(--med2); }
+.stat-label { font-size: 11px; color: var(--text2); text-transform: uppercase; letter-spacing: .8px; margin-bottom: 10px; }
+.stat-value { font-size: 30px; font-weight: 700; font-family: var(--font-mono); line-height: 1; margin-bottom: 6px; }
+.stat-sub { font-size: 12px; color: var(--text2); }
+.stat-icon { position: absolute; right: 16px; top: 50%; transform: translateY(-50%); font-size: 32px; opacity: .08; }
+
+/* ── Charts ── */
+.charts-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 18px; margin-bottom: 24px; }
+.chart-container { position: relative; }
+
+/* ── Table ── */
+.table-wrapper { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; }
+th { padding: 10px 14px; text-align: left; font-size: 11px; font-weight: 600; color: var(--text2); text-transform: uppercase; letter-spacing: .6px; border-bottom: 1px solid var(--border); white-space: nowrap; }
+td { padding: 12px 14px; font-size: 13px; border-bottom: 1px solid var(--border); }
+tr:last-child td { border-bottom: none; }
+tr:hover td { background: rgba(255,255,255,.02); }
+
+/* ── Badges ── */
+.badge { display: inline-flex; align-items: center; padding: 3px 10px; border-radius: 20px; font-size: 11px; font-weight: 600; }
+.badge-green { background: rgba(0,229,160,.12); color: var(--green); }
+.badge-red { background: rgba(255,77,109,.12); color: var(--red); }
+.badge-orange { background: rgba(255,140,66,.12); color: var(--orange); }
+.badge-blue { background: rgba(0,212,255,.12); color: var(--accent); }
+.badge-gray { background: rgba(255,255,255,.06); color: var(--text2); }
+.badge-yellow { background: rgba(255,209,102,.12); color: var(--yellow); }
+
+/* ── Pressure Card (in attendance form) ── */
+.pressure-preview {
+  background: var(--surface2); border: 1px solid var(--border2);
+  border-radius: var(--radius); padding: 18px; margin-top: 16px;
+  transition: var(--transition);
+}
+.pressure-preview.hidden { display: none; }
+.preview-category { font-size: 18px; font-weight: 700; margin-bottom: 4px; }
+.preview-med { font-size: 13px; color: var(--text2); }
+.preview-icon { font-size: 32px; margin-bottom: 8px; }
+
+/* ── Stock Bar ── */
+.stock-bar-wrapper { margin-top: 6px; }
+.stock-bar-bg { background: var(--surface3); border-radius: 4px; height: 6px; overflow: hidden; }
+.stock-bar-fill { height: 100%; border-radius: 4px; transition: width .6s ease; }
+.stock-info { display: flex; justify-content: space-between; font-size: 11px; color: var(--text2); margin-top: 4px; }
+
+/* ── Modal ── */
+.modal-overlay {
+  position: fixed; inset: 0; background: rgba(0,0,0,.7); z-index: 500;
+  display: flex; align-items: center; justify-content: center; padding: 20px;
+  opacity: 0; pointer-events: none; transition: opacity .2s;
+}
+.modal-overlay.open { opacity: 1; pointer-events: all; }
+.modal {
+  background: var(--surface); border: 1px solid var(--border2);
+  border-radius: 16px; width: 100%; max-width: 520px; max-height: 90vh; overflow-y: auto;
+  transform: scale(.95) translateY(10px); transition: transform .2s;
+}
+.modal-overlay.open .modal { transform: scale(1) translateY(0); }
+.modal-header { padding: 22px 24px; border-bottom: 1px solid var(--border); display: flex; align-items: center; justify-content: space-between; }
+.modal-title { font-size: 15px; font-weight: 600; }
+.modal-body { padding: 24px; }
+.modal-footer { padding: 16px 24px; border-top: 1px solid var(--border); display: flex; gap: 10px; justify-content: flex-end; }
+
+/* ── Toast ── */
+#toast-container { position: fixed; bottom: 24px; right: 24px; z-index: 999; display: flex; flex-direction: column; gap: 10px; }
+.toast {
+  min-width: 280px; padding: 14px 18px; border-radius: 10px;
+  background: var(--surface3); border: 1px solid var(--border2);
+  display: flex; align-items: center; gap: 12px; font-size: 13px;
+  transform: translateX(120%); transition: transform .3s cubic-bezier(.4,0,.2,1);
+  box-shadow: var(--shadow);
+}
+.toast.show { transform: translateX(0); }
+.toast.success { border-color: rgba(0,229,160,.3); }
+.toast.error { border-color: rgba(255,77,109,.3); }
+.toast.info { border-color: rgba(0,212,255,.3); }
+.toast-icon { font-size: 16px; flex-shrink: 0; }
+
+/* ── Loading ── */
+.spinner { width: 20px; height: 20px; border: 2px solid var(--border2); border-top-color: var(--accent); border-radius: 50%; animation: spin .6s linear infinite; }
+@keyframes spin { to { transform: rotate(360deg); } }
+
+/* ── Empty state ── */
+.empty { text-align: center; padding: 48px 20px; color: var(--text2); }
+.empty-icon { font-size: 40px; margin-bottom: 12px; opacity: .5; }
+.empty p { font-size: 14px; }
+
+/* ── Pagination ── */
+.pagination { display: flex; align-items: center; justify-content: space-between; padding: 14px 22px; border-top: 1px solid var(--border); }
+.pagination-info { font-size: 12px; color: var(--text2); }
+.pagination-btns { display: flex; gap: 6px; }
+
+/* ── Pressure gauge (visual) ── */
+.gauge-wrap { display: flex; gap: 14px; }
+.gauge-item { flex: 1; }
+.gauge-label { font-size: 11px; color: var(--text2); margin-bottom: 4px; text-transform: uppercase; letter-spacing: .5px; }
+.gauge-value { font-size: 28px; font-weight: 700; font-family: var(--font-mono); }
+.gauge-unit { font-size: 12px; color: var(--text2); }
+.gauge-divider { width: 1px; background: var(--border); margin: 0 4px; }
+
+/* ── Inventory cards ── */
+.inv-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 18px; }
+.inv-card { background: var(--surface2); border: 1px solid var(--border2); border-radius: var(--radius); padding: 22px; }
+.inv-name { font-size: 15px; font-weight: 600; margin-bottom: 4px; }
+.inv-generic { font-size: 12px; color: var(--text2); margin-bottom: 16px; }
+.inv-stock { font-size: 38px; font-weight: 700; font-family: var(--font-mono); }
+.inv-unit { font-size: 12px; color: var(--text2); }
+
+/* ── Responsive ── */
+@media (max-width: 1100px) { .stats-grid { grid-template-columns: repeat(2,1fr); } .charts-grid { grid-template-columns: 1fr; } }
+@media (max-width: 768px) { .sidebar { transform: translateX(-100%); } .topbar, .main { left: 0; margin-left: 0; } .stats-grid { grid-template-columns: 1fr 1fr; } }
+
+/* ── Animations ── */
+@keyframes fadeIn { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
+.page.active { animation: fadeIn .25s ease; }
+
+/* ── Input number no arrows ── */
+input[type=number]::-webkit-inner-spin-button, input[type=number]::-webkit-outer-spin-button { -webkit-appearance: none; }
+
+/* ── Filters row ── */
+.filters-row { display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap; align-items: center; }
+.filters-row .form-control { width: auto; flex: 1; min-width: 160px; }
+
+/* ── Period selector ── */
+.period-tabs { display: flex; gap: 4px; background: var(--surface2); border-radius: 8px; padding: 3px; }
+.period-tab { padding: 5px 14px; border-radius: 6px; font-size: 12px; font-weight: 500; cursor: pointer; color: var(--text2); transition: var(--transition); border: none; background: none; font-family: var(--font); }
+.period-tab.active { background: var(--accent); color: #000; }
+
+/* ── Categoria color dot ── */
+.cat-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; margin-right: 6px; flex-shrink: 0; }
+</style>
+</head>
+<body>
+
+<!-- AUTH -->
+<div id="auth-screen">
+  <div class="auth-bg-grid"></div>
+  <div class="auth-glow"></div>
+  <div class="auth-card">
+    <div class="auth-logo">
+      <div class="auth-logo-icon">🏥</div>
+      <div>
+        <h1>NEXAMED</h1>
+        <span>Nexo entre Paciente y Medicamento</span>
+      </div>
+    </div>
+    <h2 class="auth-title">Iniciar Sesion</h2>
+    <p class="auth-subtitle">Ingrese sus credenciales para acceder al sistema</p>
+    <div class="auth-demo">
+      <strong>Demo:</strong> <code>admin@nexamed.co</code> / <code>Admin123!</code>
+    </div>
+    <div class="form-group">
+      <label class="form-label">Correo Electronico</label>
+      <input class="form-control" id="login-email" type="email" placeholder="correo@nexamed.co" value="admin@nexamed.co">
+    </div>
+    <div class="form-group">
+      <label class="form-label">Contrasena</label>
+      <input class="form-control" id="login-password" type="password" placeholder="••••••••" value="Admin123!">
+    </div>
+    <button class="btn btn-primary btn-block btn-lg" id="login-btn" onclick="doLogin()">
+      <span id="login-text">Ingresar al Sistema</span>
+    </button>
+    <p id="login-error" style="color:var(--red);font-size:12px;margin-top:12px;text-align:center;display:none;"></p>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <!-- Sidebar -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <div class="sidebar-logo">
+        <div class="logo-icon">🏥</div>
+        <div class="logo-text">
+          <h2>NEXAMED</h2>
+          <span>IPS · Sistema de Medicamentos</span>
+        </div>
+      </div>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-section">
+        <div class="nav-section-title">Principal</div>
+        <div class="nav-item active" onclick="navigate('dashboard')">
+          <span class="nav-icon">📊</span> Dashboard
+        </div>
+        <div class="nav-item" onclick="navigate('atencion')">
+          <span class="nav-icon">🩺</span> Nueva Atencion
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Gestion</div>
+        <div class="nav-item" onclick="navigate('atenciones')">
+          <span class="nav-icon">📋</span> Historial Atenciones
+        </div>
+        <div class="nav-item" onclick="navigate('pacientes')">
+          <span class="nav-icon">👥</span> Pacientes
+        </div>
+        <div class="nav-item" onclick="navigate('inventario')">
+          <span class="nav-icon">💊</span> Inventario
+        </div>
+      </div>
+      <div class="nav-section">
+        <div class="nav-section-title">Sistema</div>
+        <div class="nav-item" onclick="navigate('categorias')">
+          <span class="nav-icon">🗂️</span> Categorias
+        </div>
+      </div>
+    </nav>
+    <div class="sidebar-footer">
+      <div class="user-card" onclick="navigate('perfil')">
+        <div class="user-avatar" id="user-avatar">A</div>
+        <div class="user-info">
+          <div class="user-name" id="user-name">Cargando...</div>
+          <div class="user-role" id="user-role">—</div>
+        </div>
+        <span style="color:var(--text3);font-size:16px;">⚙️</span>
+      </div>
+    </div>
+  </aside>
+
+  <!-- Topbar -->
+  <header class="topbar">
+    <div class="topbar-title" id="page-title">Dashboard</div>
+    <div class="topbar-actions">
+      <div style="font-size:12px;color:var(--text2);" id="current-time"></div>
+      <button class="btn btn-secondary btn-sm" onclick="doLogout()">Salir</button>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="main">
+
+    <!-- DASHBOARD PAGE -->
+    <div class="page active" id="page-dashboard">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:22px;">
+        <div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Panel de Control</h2>
+          <p style="color:var(--text2);font-size:13px;">Resumen de atenciones y medicamentos</p>
+        </div>
+        <div class="period-tabs">
+          <button class="period-tab active" onclick="setPeriod(7,this)">7d</button>
+          <button class="period-tab" onclick="setPeriod(30,this)">30d</button>
+          <button class="period-tab" onclick="setPeriod(90,this)">90d</button>
+          <button class="period-tab" onclick="setPeriod(365,this)">1a</button>
+        </div>
+      </div>
+
+      <div class="stats-grid" id="stats-grid">
+        <div class="stat-card accent"><div class="stat-label">Total Atenciones</div><div class="stat-value" id="stat-total">—</div><div class="stat-sub">pacientes atendidos</div><div class="stat-icon">🏥</div></div>
+        <div class="stat-card green"><div class="stat-label">Pacientes Unicos</div><div class="stat-value" id="stat-unicos">—</div><div class="stat-sub">en el periodo</div><div class="stat-icon">👥</div></div>
+        <div class="stat-card orange"><div class="stat-label">Medicamento 1</div><div class="stat-value" id="stat-med1">—</div><div class="stat-sub" id="stat-pct1">0.00% del total</div><div class="stat-icon">💊</div></div>
+        <div class="stat-card blue"><div class="stat-label">Medicamento 2</div><div class="stat-value" id="stat-med2">—</div><div class="stat-sub" id="stat-pct2">0.00% del total</div><div class="stat-icon">💉</div></div>
+      </div>
+
+      <div class="charts-grid">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Atenciones por Dia</span></div>
+          <div class="card-body"><canvas id="chart-linea" height="200"></canvas></div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Por Categoria</span></div>
+          <div class="card-body"><canvas id="chart-dona" height="200"></canvas></div>
+        </div>
+      </div>
+
+      <div class="charts-grid" style="margin-bottom:0;">
+        <div class="card">
+          <div class="card-header"><span class="card-title">Stock de Medicamentos</span><button class="btn btn-secondary btn-sm" onclick="navigate('inventario')">Ver todo</button></div>
+          <div class="card-body" id="stock-cards">
+            <div class="empty"><div class="spinner" style="margin:0 auto;"></div></div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="card-header"><span class="card-title">Distribucion Categorias</span></div>
+          <div class="card-body" id="cat-list"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- NUEVA ATENCION PAGE -->
+    <div class="page" id="page-atencion">
+      <div style="max-width:680px;">
+        <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Nueva Atencion</h2>
+        <p style="color:var(--text2);font-size:13px;margin-bottom:24px;">Registre la presion arterial del paciente para clasificacion automatica</p>
+
+        <div class="card" style="margin-bottom:18px;">
+          <div class="card-header"><span class="card-title">🔍 Buscar Paciente</span></div>
+          <div class="card-body">
+            <div class="filters-row" style="margin-bottom:12px;">
+              <input class="form-control" id="search-paciente-input" type="text" placeholder="Buscar por nombre, apellido o documento..." oninput="buscarPacienteAtencion()">
+              <button class="btn btn-secondary btn-sm" onclick="openNewPacienteModal()">+ Nuevo Paciente</button>
+            </div>
+            <div id="search-results" style="display:none;max-height:200px;overflow-y:auto;border:1px solid var(--border2);border-radius:8px;"></div>
+            <div id="selected-patient-card" style="display:none;background:var(--surface2);border:1px solid var(--border2);border-radius:8px;padding:14px;display:flex;align-items:center;justify-content:space-between;">
+              <div>
+                <div id="sel-name" style="font-weight:600;font-size:14px;"></div>
+                <div id="sel-doc" style="font-size:12px;color:var(--text2);"></div>
+              </div>
+              <button class="btn btn-secondary btn-sm" onclick="clearPatient()">Cambiar</button>
+            </div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="card-header"><span class="card-title">🩺 Presion Arterial</span></div>
+          <div class="card-body">
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px;">
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">Presion Sistolica (mmHg)</label>
+                <input class="form-control" id="inp-sistolica" type="number" placeholder="120" min="0" max="400" oninput="previewClasificacion()">
+              </div>
+              <div class="form-group" style="margin:0;">
+                <label class="form-label">Presion Diastolica (mmHg)</label>
+                <input class="form-control" id="inp-diastolica" type="number" placeholder="80" min="0" max="250" oninput="previewClasificacion()">
+              </div>
+            </div>
+
+            <div id="preview-box" class="pressure-preview hidden">
+              <div class="preview-icon" id="prev-icon">❓</div>
+              <div class="gauge-wrap">
+                <div class="gauge-item">
+                  <div class="gauge-label">Sistolica</div>
+                  <div class="gauge-value" id="prev-sis" style="color:var(--accent);">—</div>
+                  <div class="gauge-unit">mmHg</div>
+                </div>
+                <div class="gauge-divider"></div>
+                <div class="gauge-item">
+                  <div class="gauge-label">Diastolica</div>
+                  <div class="gauge-value" id="prev-dia" style="color:var(--accent);">—</div>
+                  <div class="gauge-unit">mmHg</div>
+                </div>
+                <div class="gauge-divider"></div>
+                <div class="gauge-item">
+                  <div class="gauge-label">Categoria</div>
+                  <div class="preview-category" id="prev-cat" style="font-size:15px;">—</div>
+                </div>
+              </div>
+              <div style="margin-top:12px;padding:10px;background:var(--surface3);border-radius:8px;font-size:13px;" id="prev-med-box">
+                <span id="prev-med"></span>
+              </div>
+            </div>
+
+            <div class="form-group" style="margin-top:16px;">
+              <label class="form-label">Observaciones (opcional)</label>
+              <textarea class="form-control" id="inp-obs" rows="2" placeholder="Notas adicionales..."></textarea>
+            </div>
+
+            <div style="display:flex;gap:10px;margin-top:8px;">
+              <button class="btn btn-primary btn-lg" onclick="registrarAtencion()" id="btn-registrar" style="flex:1;" disabled>
+                Registrar Atencion
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- HISTORIAL ATENCIONES PAGE -->
+    <div class="page" id="page-atenciones">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Historial de Atenciones</h2>
+          <p style="color:var(--text2);font-size:13px;">Registro completo de atenciones medicas</p>
+        </div>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding-bottom:0;">
+          <div class="filters-row">
+            <input class="form-control" id="filter-fecha-desde" type="date" onchange="loadAtenciones()">
+            <input class="form-control" id="filter-fecha-hasta" type="date" onchange="loadAtenciones()">
+            <select class="form-control" id="filter-categoria" onchange="loadAtenciones()" style="max-width:200px;">
+              <option value="">Todas las categorias</option>
+              <option>Hipotension</option><option>Optima</option><option>Comun</option>
+              <option>Pre HTA</option><option>HTA G1</option><option>HTA G2</option>
+              <option>HTA G3</option><option>HTA Sistolica</option>
+            </select>
+            <button class="btn btn-secondary btn-sm" onclick="clearAtFilters()">Limpiar</button>
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr>
+                <th>#</th><th>Fecha</th><th>Paciente</th>
+                <th>Sistolica</th><th>Diastolica</th><th>Categoria</th>
+                <th>Medicamento</th><th>Dosis</th><th>Estado</th>
+              </tr>
+            </thead>
+            <tbody id="atenciones-tbody">
+              <tr><td colspan="9" style="text-align:center;padding:40px;color:var(--text2);">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="atenciones-pagination"></div>
+      </div>
+    </div>
+
+    <!-- PACIENTES PAGE -->
+    <div class="page" id="page-pacientes">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Gestion de Pacientes</h2>
+          <p style="color:var(--text2);font-size:13px;">Registro y administracion de pacientes</p>
+        </div>
+        <button class="btn btn-primary" onclick="openNewPacienteModal()">+ Nuevo Paciente</button>
+      </div>
+      <div class="card">
+        <div class="card-body" style="padding-bottom:0;">
+          <div class="filters-row">
+            <input class="form-control" id="search-pac" type="text" placeholder="Buscar paciente..." oninput="loadPacientes()">
+          </div>
+        </div>
+        <div class="table-wrapper">
+          <table>
+            <thead>
+              <tr><th>Documento</th><th>Nombre</th><th>Telefono</th><th>EPS</th><th>Registro</th><th>Acciones</th></tr>
+            </thead>
+            <tbody id="pacientes-tbody">
+              <tr><td colspan="6" style="text-align:center;padding:40px;color:var(--text2);">Cargando...</td></tr>
+            </tbody>
+          </table>
+        </div>
+        <div class="pagination" id="pacientes-pagination"></div>
+      </div>
+    </div>
+
+    <!-- INVENTARIO PAGE -->
+    <div class="page" id="page-inventario">
+      <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:20px;">
+        <div>
+          <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Control de Inventario</h2>
+          <p style="color:var(--text2);font-size:13px;">Stock y movimientos de medicamentos</p>
+        </div>
+        <button class="btn btn-primary" onclick="openStockModal()">+ Ajustar Stock</button>
+      </div>
+      <div class="inv-grid" id="inv-grid" style="margin-bottom:24px;">
+        <div class="empty"><div class="spinner" style="margin:0 auto;"></div></div>
+      </div>
+      <div class="card">
+        <div class="card-header"><span class="card-title">Movimientos Recientes</span></div>
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Fecha</th><th>Medicamento</th><th>Tipo</th><th>Cantidad</th><th>Stock Ant.</th><th>Stock Nuevo</th><th>Motivo</th><th>Usuario</th></tr></thead>
+            <tbody id="mov-tbody"><tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text2);">Cargando...</td></tr></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+    <!-- CATEGORIAS PAGE -->
+    <div class="page" id="page-categorias">
+      <div style="margin-bottom:20px;">
+        <h2 style="font-size:20px;font-weight:700;margin-bottom:4px;">Categorias de Presion Arterial</h2>
+        <p style="color:var(--text2);font-size:13px;">Clasificacion y asignacion de medicamentos segun valores</p>
+      </div>
+      <div class="card">
+        <div class="table-wrapper">
+          <table>
+            <thead><tr><th>Categoria</th><th>Sistolica</th><th>Diastolica</th><th>Medicamento</th><th>Dosis</th><th>Riesgo</th></tr></thead>
+            <tbody id="cat-tbody"></tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+
+  </main>
+</div>
+
+<!-- MODAL: Paciente -->
+<div class="modal-overlay" id="modal-paciente">
+  <div class="modal">
+    <div class="modal-header">
+      <span class="modal-title" id="modal-pac-title">Nuevo Paciente</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-paciente')">✕</button>
+    </div>
+    <div class="modal-body">
+      <input type="hidden" id="pac-id">
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:14px;">
+        <div class="form-group">
+          <label class="form-label">Tipo Documento</label>
+          <select class="form-control" id="pac-tipo-doc">
+            <option>CC</option><option>TI</option><option>CE</option><option>PA</option>
+          </select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Numero Documento *</label>
+          <input class="form-control" id="pac-doc" type="text" placeholder="1234567890">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Nombres *</label>
+          <input class="form-control" id="pac-nombres" type="text" placeholder="Juan Carlos">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Apellidos *</label>
+          <input class="form-control" id="pac-apellidos" type="text" placeholder="Gomez Perez">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Fecha Nacimiento</label>
+          <input class="form-control" id="pac-fnac" type="date">
+        </div>
+        <div class="form-group">
+          <label class="form-label">Sexo</label>
+          <select class="form-control" id="pac-sexo"><option value="">—</option><option value="M">Masculino</option><option value="F">Femenino</option><option value="O">Otro</option></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label">Telefono</label>
+          <input class="form-control" id="pac-tel" type="tel" placeholder="3001234567">
+        </div>
+        <div class="form-group">
+          <label class="form-label">EPS</label>
+          <input class="form-control" id="pac-eps" type="text" placeholder="Nueva EPS">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Email</label>
+        <input class="form-control" id="pac-email" type="email" placeholder="paciente@email.com">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-paciente')">Cancelar</button>
+      <button class="btn btn-primary" onclick="savePaciente()">Guardar Paciente</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Stock -->
+<div class="modal-overlay" id="modal-stock">
+  <div class="modal" style="max-width:400px;">
+    <div class="modal-header">
+      <span class="modal-title">Ajustar Stock</span>
+      <button class="btn btn-secondary btn-sm" onclick="closeModal('modal-stock')">✕</button>
+    </div>
+    <div class="modal-body">
+      <div class="form-group">
+        <label class="form-label">Medicamento</label>
+        <select class="form-control" id="stock-med-id">
+          <option value="1">Medicamento 1 - Antihipertensivo</option>
+          <option value="2">Medicamento 2 - Antihipotenso</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Tipo de Movimiento</label>
+        <select class="form-control" id="stock-tipo">
+          <option value="entrada">Entrada (Reabastecimiento)</option>
+          <option value="ajuste">Ajuste (Establecer cantidad exacta)</option>
+          <option value="salida">Salida (Retiro manual)</option>
+        </select>
+      </div>
+      <div class="form-group">
+        <label class="form-label">Cantidad</label>
+        <input class="form-control" id="stock-cantidad" type="number" min="1" placeholder="100">
+      </div>
+      <div class="form-group">
+        <label class="form-label">Motivo</label>
+        <input class="form-control" id="stock-motivo" type="text" placeholder="Reabastecimiento mensual">
+      </div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" onclick="closeModal('modal-stock')">Cancelar</button>
+      <button class="btn btn-primary" onclick="saveStock()">Actualizar Stock</button>
+    </div>
+  </div>
+</div>
+
+<!-- Toast Container -->
+<div id="toast-container"></div>
+
+<script>
+// ============================================================
+// CONFIGURACION
+// ============================================================
+const API_URL = '/api'; // Relativo — funciona en cualquier puerto o dominio
+let authToken = localStorage.getItem('nexamed_token');
+let currentUser = JSON.parse(localStorage.getItem('nexamed_user') || 'null');
+let currentPeriod = 7;
+let selectedPatient = null;
+let chartLinea = null, chartDona = null;
+let pacientesPage = 1, atencionesPage = 1;
+
+// ============================================================
+// API HELPER — todas las llamadas al backend pasan por aqui
+// ============================================================
+const api = async (method, path, body = null) => {
+  const opts = {
+    method,
+    headers: {
+      'Content-Type': 'application/json',
+      ...(authToken ? { Authorization: `Bearer ${authToken}` } : {}),
+    },
+  };
+  if (body) opts.body = JSON.stringify(body);
+  const res = await fetch(`${API_URL}${path}`, opts);
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || `Error ${res.status}`);
+  return data;
+};
+
+// Clasificacion local (solo para preview en tiempo real, no guarda nada)
+const clasificarPresionLocal = (s, d) => {
+  s = parseFloat(s); d = parseFloat(d);
+  if (s < 69 && d < 48)          return { categoria:'Hipotension',   tipoMedicamento:2, dosis:6,  colorAlerta:'#3B82F6', emoji:'🔵' };
+  if (s >= 162 && d < 86)        return { categoria:'HTA Sistolica', tipoMedicamento:1, dosis:17, colorAlerta:'#DC2626', emoji:'🔴' };
+  if (s >= 246 && d >= 169)      return { categoria:'HTA G3',        tipoMedicamento:1, dosis:35, colorAlerta:'#991B1B', emoji:'🚨' };
+  if (s >= 198 && s < 246 && d >= 142 && d < 169) return { categoria:'HTA G2', tipoMedicamento:1, dosis:18, colorAlerta:'#EF4444', emoji:'🔴' };
+  if (s >= 177 && s < 198 && d >= 124 && d < 142) return { categoria:'HTA G1', tipoMedicamento:1, dosis:10, colorAlerta:'#F97316', emoji:'🟠' };
+  if (s >= 143 && s < 177 && d >= 92  && d < 124) return { categoria:'Pre HTA', tipoMedicamento:1, dosis:6, colorAlerta:'#F59E0B', emoji:'🟡' };
+  if (s >= 98  && s < 143 && d >= 66  && d < 92)  return { categoria:'Comun',   tipoMedicamento:null, dosis:0, colorAlerta:'#10B981', emoji:'🟢' };
+  if (s >= 69  && s < 98  && d >= 48  && d < 66)  return { categoria:'Optima',  tipoMedicamento:null, dosis:0, colorAlerta:'#10B981', emoji:'✅' };
+  return { categoria:'No Clasificado', tipoMedicamento:null, dosis:0, colorAlerta:'#6B7280', emoji:'⚪' };
+};
+
+// ============================================================
+// TOAST
+// ============================================================
+const showToast = (msg, type = 'info') => {
+  const icons = { success:'✅', error:'❌', info:'ℹ️', warning:'⚠️' };
+  const toast = document.createElement('div');
+  toast.className = `toast ${type}`;
+  toast.innerHTML = `<span class="toast-icon">${icons[type]||'ℹ️'}</span><span>${msg}</span>`;
+  document.getElementById('toast-container').appendChild(toast);
+  requestAnimationFrame(() => setTimeout(() => toast.classList.add('show'), 10));
+  setTimeout(() => { toast.classList.remove('show'); setTimeout(() => toast.remove(), 300); }, 4500);
+};
+
+// ============================================================
+// AUTH
+// ============================================================
+const doLogin = async () => {
+  const email    = document.getElementById('login-email').value.trim();
+  const password = document.getElementById('login-password').value;
+  const btn      = document.getElementById('login-btn');
+  const errEl    = document.getElementById('login-error');
+  errEl.style.display = 'none';
+  if (!email || !password) { errEl.textContent = 'Ingresa email y contrasena'; errEl.style.display = 'block'; return; }
+  btn.disabled = true;
+  document.getElementById('login-text').textContent = 'Verificando...';
+  try {
+    const data = await api('POST', '/auth/login', { email, password });
+    authToken   = data.token;
+    currentUser = data.user;
+    localStorage.setItem('nexamed_token', authToken);
+    localStorage.setItem('nexamed_user', JSON.stringify(currentUser));
+    showApp();
+  } catch (err) {
+    errEl.textContent = err.message || 'Credenciales invalidas';
+    errEl.style.display = 'block';
+  } finally {
+    btn.disabled = false;
+    document.getElementById('login-text').textContent = 'Ingresar al Sistema';
+  }
+};
+
+const doLogout = () => {
+  localStorage.removeItem('nexamed_token');
+  localStorage.removeItem('nexamed_user');
+  authToken = null; currentUser = null;
+  document.getElementById('app').style.display = 'none';
+  document.getElementById('auth-screen').style.display = 'flex';
+};
+
+const showApp = () => {
+  document.getElementById('auth-screen').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  if (currentUser) {
+    const initials = (currentUser.nombre[0]||'') + (currentUser.apellido[0]||'');
+    document.getElementById('user-avatar').textContent = initials;
+    document.getElementById('user-name').textContent   = `${currentUser.nombre} ${currentUser.apellido}`;
+    document.getElementById('user-role').textContent   = currentUser.rol;
+  }
+  navigate('dashboard');
+  startClock();
+};
+
+// ============================================================
+// NAVIGATION
+// ============================================================
+const pageTitles = {
+  dashboard:'Dashboard', atencion:'Nueva Atencion',
+  atenciones:'Historial de Atenciones', pacientes:'Gestion de Pacientes',
+  inventario:'Control de Inventario', categorias:'Categorias'
+};
+
+const navigate = (page) => {
+  document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+  document.querySelectorAll('.nav-item').forEach(n => n.classList.remove('active'));
+  const el = document.getElementById(`page-${page}`);
+  if (el) el.classList.add('active');
+  const navEl = Array.from(document.querySelectorAll('.nav-item')).find(n => n.getAttribute('onclick')?.includes(page));
+  if (navEl) navEl.classList.add('active');
+  document.getElementById('page-title').textContent = pageTitles[page] || page;
+  if (page === 'dashboard')  loadDashboard();
+  if (page === 'atenciones') loadAtenciones();
+  if (page === 'pacientes')  loadPacientes();
+  if (page === 'inventario') loadInventario();
+  if (page === 'categorias') loadCategorias();
+};
+
+// ============================================================
+// DASHBOARD
+// ============================================================
+const setPeriod = (d, btn) => {
+  currentPeriod = d;
+  document.querySelectorAll('.period-tab').forEach(t => t.classList.remove('active'));
+  btn.classList.add('active');
+  loadDashboard();
+};
+
+const renderDashboard = ({ stats, porCategoria, porDia, inventario }) => {
+  document.getElementById('stat-total').textContent  = stats.total_atenciones;
+  document.getElementById('stat-unicos').textContent = stats.pacientes_unicos;
+  document.getElementById('stat-med1').textContent   = stats.atenciones_med1;
+  document.getElementById('stat-pct1').textContent   = `${stats.pctMed1}% del total`;
+  document.getElementById('stat-med2').textContent   = stats.atenciones_med2;
+  document.getElementById('stat-pct2').textContent   = `${stats.pctMed2}% del total`;
+
+  // Grafico lineas
+  const ctxL = document.getElementById('chart-linea').getContext('2d');
+  if (chartLinea) chartLinea.destroy();
+  chartLinea = new Chart(ctxL, {
+    type: 'line',
+    data: {
+      labels: porDia.map(d => d.fecha.slice(5)),
+      datasets: [{ label:'Atenciones', data: porDia.map(d => d.total),
+        borderColor:'#00d4ff', backgroundColor:'rgba(0,212,255,.08)',
+        borderWidth:2, fill:true, tension:.4, pointBackgroundColor:'#00d4ff', pointRadius:3, pointHoverRadius:6 }]
+    },
+    options: { responsive:true, plugins:{legend:{display:false}}, scales:{
+      x:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#8899b4',font:{size:11}}},
+      y:{grid:{color:'rgba(255,255,255,.04)'},ticks:{color:'#8899b4',font:{size:11}},beginAtZero:true}
+    }}
+  });
+
+  // Grafico dona
+  const ctxD = document.getElementById('chart-dona').getContext('2d');
+  if (chartDona) chartDona.destroy();
+  chartDona = new Chart(ctxD, {
+    type: 'doughnut',
+    data: {
+      labels: porCategoria.map(c => c.categoria),
+      datasets: [{ data: porCategoria.map(c => c.total), backgroundColor: porCategoria.map(c => c.color_alerta+'cc'), borderWidth:0 }]
+    },
+    options: { responsive:true, plugins:{legend:{position:'bottom',labels:{color:'#8899b4',font:{size:10},padding:8}}} }
+  });
+
+  // Stock
+  document.getElementById('stock-cards').innerHTML = inventario.map(m => {
+    const pct   = Math.min(100, (m.stock_actual / 500 * 100));
+    const low   = m.stock_actual < m.stock_minimo;
+    const color = low ? '#ff4d6d' : m.tipo_numero === 1 ? '#ff6b35' : '#00d4ff';
+    return `<div style="margin-bottom:18px;">
+      <div style="display:flex;justify-content:space-between;margin-bottom:6px;">
+        <div><strong style="font-size:13px;">Medicamento ${m.tipo_numero}</strong> <span style="font-size:11px;color:var(--text2);">${m.nombre_generico||''}</span></div>
+        <div style="font-family:var(--font-mono);font-weight:700;color:${color};">${m.stock_actual.toLocaleString()} dosis</div>
+      </div>
+      <div class="stock-bar-bg"><div class="stock-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+      <div class="stock-info"><span>Min: ${m.stock_minimo}</span>${low?'<span style="color:var(--red);font-weight:600;">⚠️ Stock bajo</span>':''}</div>
+    </div>`;
+  }).join('');
+
+  // Lista categorias
+  const totalCat = porCategoria.reduce((s, c) => s + c.total, 0);
+  document.getElementById('cat-list').innerHTML = porCategoria.map(c => `
+    <div style="display:flex;align-items:center;gap:10px;margin-bottom:10px;">
+      <span class="cat-dot" style="background:${c.color_alerta};"></span>
+      <span style="flex:1;font-size:13px;">${c.categoria||'Sin categoria'}</span>
+      <div style="flex:1;background:var(--surface3);border-radius:3px;height:5px;overflow:hidden;">
+        <div style="width:${totalCat?(c.total/totalCat*100).toFixed(0):0}%;background:${c.color_alerta};height:100%;border-radius:3px;"></div>
+      </div>
+      <span style="font-size:12px;color:var(--text2);min-width:50px;text-align:right;">${c.total}</span>
+    </div>`).join('');
+};
+
+const loadDashboard = async () => {
+  document.getElementById('stat-total').textContent = '...';
+  try {
+    const data = await api('GET', `/dashboard/stats?periodo=${currentPeriod}`);
+    renderDashboard(data);
+  } catch (err) {
+    showToast('Error cargando dashboard: ' + err.message, 'error');
+  }
+};
+
+// ============================================================
+// NUEVA ATENCION
+// ============================================================
+let searchTimeout = null;
+
+const buscarPacienteAtencion = () => {
+  clearTimeout(searchTimeout);
+  searchTimeout = setTimeout(async () => {
+    const q = document.getElementById('search-paciente-input').value.trim();
+    const container = document.getElementById('search-results');
+    if (!q) { container.style.display = 'none'; return; }
+    container.style.display = 'block';
+    container.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text2);font-size:13px;">Buscando...</div>';
+    try {
+      const data = await api('GET', `/pacientes?search=${encodeURIComponent(q)}&limit=5`);
+      if (!data.data.length) {
+        container.innerHTML = '<div style="padding:14px;text-align:center;color:var(--text2);font-size:13px;">No se encontraron pacientes</div>';
+      } else {
+        container.innerHTML = data.data.map(p => `
+          <div onclick="selectPatient(${p.id},'${p.nombres} ${p.apellidos}','${p.tipo_documento}: ${p.numero_documento}')"
+               style="padding:12px 14px;cursor:pointer;display:flex;gap:12px;align-items:center;border-bottom:1px solid var(--border);"
+               onmouseenter="this.style.background='var(--surface2)'" onmouseleave="this.style.background=''">
+            <div style="width:32px;height:32px;border-radius:50%;background:var(--accent2);display:flex;align-items:center;justify-content:center;font-size:12px;font-weight:700;color:#000;flex-shrink:0;">${p.nombres[0]}</div>
+            <div>
+              <div style="font-size:13px;font-weight:500;">${p.nombres} ${p.apellidos}</div>
+              <div style="font-size:11px;color:var(--text2);">${p.tipo_documento}: ${p.numero_documento}</div>
+            </div>
+          </div>`).join('');
+      }
+    } catch (err) {
+      container.innerHTML = `<div style="padding:14px;text-align:center;color:var(--red);font-size:13px;">Error: ${err.message}</div>`;
+    }
+  }, 300);
+};
+
+const selectPatient = (id, name, doc) => {
+  selectedPatient = id;
+  document.getElementById('search-results').style.display = 'none';
+  document.getElementById('search-paciente-input').closest('.filters-row').style.display = 'none';
+  const card = document.getElementById('selected-patient-card');
+  card.style.display = 'flex';
+  document.getElementById('sel-name').textContent = name;
+  document.getElementById('sel-doc').textContent  = doc;
+  checkRegistrarReady();
+};
+
+const clearPatient = () => {
+  selectedPatient = null;
+  document.getElementById('search-paciente-input').closest('.filters-row').style.display = 'flex';
+  document.getElementById('selected-patient-card').style.display = 'none';
+  document.getElementById('search-paciente-input').value = '';
+  checkRegistrarReady();
+};
+
+const previewClasificacion = () => {
+  const s   = document.getElementById('inp-sistolica').value;
+  const d   = document.getElementById('inp-diastolica').value;
+  const box = document.getElementById('preview-box');
+  if (!s || !d) { box.classList.add('hidden'); checkRegistrarReady(); return; }
+  const c = clasificarPresionLocal(s, d);
+  box.classList.remove('hidden');
+  box.style.borderColor = c.colorAlerta + '55';
+  document.getElementById('prev-icon').textContent = c.emoji;
+  document.getElementById('prev-sis').textContent  = s;
+  document.getElementById('prev-dia').textContent  = d;
+  document.getElementById('prev-cat').textContent  = c.categoria;
+  document.getElementById('prev-cat').style.color  = c.colorAlerta;
+  const medBox = document.getElementById('prev-med-box');
+  medBox.style.display = 'block';
+  document.getElementById('prev-med').innerHTML = c.tipoMedicamento
+    ? `<span style="color:${c.tipoMedicamento===1?'var(--med1)':'var(--med2)'};font-weight:600;">💊 Medicamento ${c.tipoMedicamento}</span> — ${c.dosis} dosis a entregar`
+    : `<span style="color:var(--green);">✅ No requiere medicamento</span>`;
+  checkRegistrarReady();
+};
+
+const checkRegistrarReady = () => {
+  const s = document.getElementById('inp-sistolica').value;
+  const d = document.getElementById('inp-diastolica').value;
+  document.getElementById('btn-registrar').disabled = !(selectedPatient && s && d);
+};
+
+const registrarAtencion = async () => {
+  const btn = document.getElementById('btn-registrar');
+  btn.disabled = true;
+  btn.textContent = 'Registrando...';
+  try {
+    const result = await api('POST', '/atenciones', {
+      paciente_id:       selectedPatient,
+      presion_sistolica: parseFloat(document.getElementById('inp-sistolica').value),
+      presion_diastolica:parseFloat(document.getElementById('inp-diastolica').value),
+      observaciones:     document.getElementById('inp-obs').value || null,
+    });
+    showToast(result.message, result.stockInsuficiente ? 'warning' : 'success');
+    document.getElementById('inp-sistolica').value = '';
+    document.getElementById('inp-diastolica').value = '';
+    document.getElementById('inp-obs').value = '';
+    document.getElementById('preview-box').classList.add('hidden');
+    clearPatient();
+  } catch (err) {
+    showToast('Error al registrar: ' + err.message, 'error');
+  } finally {
+    btn.textContent = 'Registrar Atencion';
+    checkRegistrarReady();
+  }
+};
+
+// ============================================================
+// HISTORIAL ATENCIONES
+// ============================================================
+const loadAtenciones = async () => {
+  const tbody = document.getElementById('atenciones-tbody');
+  tbody.innerHTML = '<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--text2);">Cargando...</td></tr>';
+  const cat       = document.getElementById('filter-categoria').value;
+  const desde     = document.getElementById('filter-fecha-desde').value;
+  const hasta     = document.getElementById('filter-fecha-hasta').value;
+  const params    = new URLSearchParams({ page: atencionesPage, limit: 20 });
+  if (cat)   params.set('categoria',   cat);
+  if (desde) params.set('fecha_desde', desde);
+  if (hasta) params.set('fecha_hasta', hasta);
+  try {
+    const data = await api('GET', `/atenciones?${params}`);
+    if (!data.data.length) {
+      tbody.innerHTML = '<tr><td colspan="9"><div class="empty"><div class="empty-icon">📋</div><p>No hay atenciones registradas</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.data.map(a => `
+      <tr>
+        <td style="font-family:var(--font-mono);font-size:12px;color:var(--text2);">#${a.id}</td>
+        <td style="font-size:12px;">${new Date(a.fecha_atencion).toLocaleString('es-CO')}</td>
+        <td><div style="font-size:13px;font-weight:500;">${a.paciente}</div><div style="font-size:11px;color:var(--text2);">${a.numero_documento}</div></td>
+        <td style="font-family:var(--font-mono);">${a.presion_sistolica}</td>
+        <td style="font-family:var(--font-mono);">${a.presion_diastolica}</td>
+        <td><span class="badge" style="background:${(a.color_alerta||'#6B7280')}22;color:${a.color_alerta||'#6B7280'};">${a.categoria||'—'}</span></td>
+        <td style="font-size:12px;">${a.medicamento||'—'}</td>
+        <td style="font-family:var(--font-mono);font-size:13px;">${a.cantidad_dosis||0}</td>
+        <td><span class="badge ${a.estado==='completada'?'badge-green':'badge-yellow'}">${a.estado}</span></td>
+      </tr>`).join('');
+    document.getElementById('atenciones-pagination').innerHTML =
+      `<span class="pagination-info">${data.total} registros totales — Pagina ${data.page}</span>
+       <div class="pagination-btns">
+         <button class="btn btn-secondary btn-sm" onclick="atencionesPage=Math.max(1,atencionesPage-1);loadAtenciones();" ${data.page<=1?'disabled':''}>← Ant</button>
+         <button class="btn btn-secondary btn-sm" onclick="atencionesPage++;loadAtenciones();" ${data.page*data.limit>=data.total?'disabled':''}>Sig →</button>
+       </div>`;
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="9" style="text-align:center;padding:30px;color:var(--red);">Error: ${err.message}</td></tr>`;
+  }
+};
+
+const clearAtFilters = () => {
+  document.getElementById('filter-fecha-desde').value = '';
+  document.getElementById('filter-fecha-hasta').value = '';
+  document.getElementById('filter-categoria').value   = '';
+  atencionesPage = 1;
+  loadAtenciones();
+};
+
+// ============================================================
+// PACIENTES
+// ============================================================
+const loadPacientes = async () => {
+  const tbody = document.getElementById('pacientes-tbody');
+  tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--text2);">Cargando...</td></tr>';
+  const q = document.getElementById('search-pac').value;
+  try {
+    const data = await api('GET', `/pacientes?search=${encodeURIComponent(q)}&page=${pacientesPage}&limit=20`);
+    if (!data.data.length) {
+      tbody.innerHTML = '<tr><td colspan="6"><div class="empty"><div class="empty-icon">👥</div><p>No se encontraron pacientes</p></div></td></tr>';
+      return;
+    }
+    tbody.innerHTML = data.data.map(p => `
+      <tr>
+        <td><span style="font-family:var(--font-mono);font-size:12px;">${p.tipo_documento}: ${p.numero_documento}</span></td>
+        <td><div style="font-weight:500;">${p.nombres} ${p.apellidos}</div></td>
+        <td>${p.telefono||'—'}</td>
+        <td>${p.eps||'—'}</td>
+        <td style="font-size:12px;color:var(--text2);">${new Date(p.creado_en).toLocaleDateString('es-CO')}</td>
+        <td>
+          <div style="display:flex;gap:6px;">
+            <button class="btn btn-secondary btn-sm" onclick="editPaciente(${p.id})">✏️</button>
+            <button class="btn btn-danger btn-sm"    onclick="deletePaciente(${p.id})">🗑️</button>
+            <button class="btn btn-success btn-sm"   onclick="atenderPaciente(${p.id},'${p.nombres} ${p.apellidos}','${p.tipo_documento}: ${p.numero_documento}')">🩺</button>
+          </div>
+        </td>
+      </tr>`).join('');
+    document.getElementById('pacientes-pagination').innerHTML =
+      `<span class="pagination-info">${data.total} pacientes — Pagina ${data.page}</span>
+       <div class="pagination-btns">
+         <button class="btn btn-secondary btn-sm" onclick="pacientesPage=Math.max(1,pacientesPage-1);loadPacientes();" ${data.page<=1?'disabled':''}>← Ant</button>
+         <button class="btn btn-secondary btn-sm" onclick="pacientesPage++;loadPacientes();" ${data.page*data.limit>=data.total?'disabled':''}>Sig →</button>
+       </div>`;
+  } catch (err) {
+    tbody.innerHTML = `<tr><td colspan="6" style="text-align:center;padding:30px;color:var(--red);">Error: ${err.message}</td></tr>`;
+  }
+};
+
+const atenderPaciente = (id, name, doc) => {
+  navigate('atencion');
+  setTimeout(() => selectPatient(id, name, doc), 100);
+};
+
+// ============================================================
+// INVENTARIO
+// ============================================================
+const loadInventario = async () => {
+  document.getElementById('inv-grid').innerHTML = '<div class="empty"><div class="spinner" style="margin:0 auto;"></div></div>';
+  try {
+    const inventario = await api('GET', '/dashboard/inventario');
+    document.getElementById('inv-grid').innerHTML = inventario.map(m => {
+      const pct   = Math.min(100, (m.stock_actual / 500 * 100)).toFixed(0);
+      const low   = m.stock_actual < m.stock_minimo;
+      const color = low ? '#ff4d6d' : m.tipo_numero === 1 ? '#ff6b35' : '#00d4ff';
+      return `<div class="inv-card">
+        <div style="display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:14px;">
+          <div>
+            <div class="inv-name">Medicamento ${m.tipo_numero} — ${m.nombre}</div>
+            <div class="inv-generic">${m.nombre_generico||''} · ${m.concentracion||''} · ${m.presentacion||''}</div>
+          </div>
+          ${low?'<span class="badge badge-red">⚠️ Stock Bajo</span>':'<span class="badge badge-green">✓ OK</span>'}
+        </div>
+        <div class="inv-stock" style="color:${color};">${m.stock_actual.toLocaleString()}</div>
+        <div class="inv-unit">dosis disponibles</div>
+        <div class="stock-bar-wrapper" style="margin-top:12px;">
+          <div class="stock-bar-bg"><div class="stock-bar-fill" style="width:${pct}%;background:${color};"></div></div>
+          <div class="stock-info"><span>Min: ${m.stock_minimo}</span><span>${pct}% capacidad</span></div>
+        </div>
+        <div style="margin-top:14px;">
+          <button class="btn btn-secondary btn-sm" style="width:100%;" onclick="openStockModal(${m.tipo_numero})">Ajustar Stock</button>
+        </div>
+      </div>`;
+    }).join('');
+
+    const movimientos = await api('GET', '/dashboard/movimientos');
+    const tbody = document.getElementById('mov-tbody');
+    if (!movimientos.length) {
+      tbody.innerHTML = '<tr><td colspan="8" style="text-align:center;padding:30px;color:var(--text2);">Sin movimientos registrados</td></tr>';
+    } else {
+      tbody.innerHTML = movimientos.map(m => `
+        <tr>
+          <td style="font-size:12px;">${new Date(m.creado_en).toLocaleString('es-CO')}</td>
+          <td>${m.medicamento}</td>
+          <td><span class="badge ${m.tipo==='entrada'?'badge-green':m.tipo==='salida'?'badge-red':'badge-blue'}">${m.tipo}</span></td>
+          <td style="font-family:var(--font-mono);">${m.cantidad}</td>
+          <td style="font-family:var(--font-mono);color:var(--text2);">${m.stock_anterior}</td>
+          <td style="font-family:var(--font-mono);font-weight:600;">${m.stock_nuevo}</td>
+          <td style="font-size:12px;color:var(--text2);">${m.motivo||'—'}</td>
+          <td style="font-size:12px;">${m.usuario||'—'}</td>
+        </tr>`).join('');
+    }
+  } catch (err) {
+    document.getElementById('inv-grid').innerHTML = `<div class="empty"><p style="color:var(--red);">Error: ${err.message}</p></div>`;
+  }
+};
+
+// ============================================================
+// CATEGORIAS (estatico — datos de referencia)
+// ============================================================
+const loadCategorias = () => {
+  const cats = [
+    { nombre:'Hipotension',   sistolica:'< 69',      diastolica:'< 48',      med:'Medicamento 2', dosis:6,  riesgo:'Bajo',          color:'#3B82F6' },
+    { nombre:'Optima',        sistolica:'[69 - 98)',  diastolica:'[48 - 66)', med:'Ninguno',       dosis:0,  riesgo:'Normal',         color:'#10B981' },
+    { nombre:'Comun',         sistolica:'[98 - 143)', diastolica:'[66 - 92)', med:'Ninguno',       dosis:0,  riesgo:'Normal',         color:'#10B981' },
+    { nombre:'Pre HTA',       sistolica:'[143 - 177)',diastolica:'[92 - 124)',med:'Medicamento 1', dosis:6,  riesgo:'Moderado',       color:'#F59E0B' },
+    { nombre:'HTA G1',        sistolica:'[177 - 198)',diastolica:'[124 - 142)',med:'Medicamento 1',dosis:10, riesgo:'Moderado-Alto',  color:'#F97316' },
+    { nombre:'HTA G2',        sistolica:'[198 - 246)',diastolica:'[142 - 169)',med:'Medicamento 1',dosis:18, riesgo:'Alto',           color:'#EF4444' },
+    { nombre:'HTA G3',        sistolica:'≥ 246',      diastolica:'≥ 169',     med:'Medicamento 1', dosis:35, riesgo:'Muy Alto',       color:'#991B1B' },
+    { nombre:'HTA Sistolica', sistolica:'≥ 162',      diastolica:'< 86',      med:'Medicamento 1', dosis:17, riesgo:'Alto',           color:'#DC2626' },
+  ];
+  document.getElementById('cat-tbody').innerHTML = cats.map(c => `
+    <tr>
+      <td><div style="display:flex;align-items:center;gap:8px;"><span class="cat-dot" style="background:${c.color};width:10px;height:10px;"></span><strong>${c.nombre}</strong></div></td>
+      <td style="font-family:var(--font-mono);font-size:12px;">${c.sistolica} mmHg</td>
+      <td style="font-family:var(--font-mono);font-size:12px;">${c.diastolica} mmHg</td>
+      <td><span class="badge" style="background:${c.med==='Ninguno'?'rgba(255,255,255,.06)':'rgba(255,107,53,.12)'};color:${c.med==='Ninguno'?'var(--text2)':'var(--orange)'};">${c.med}</span></td>
+      <td style="font-family:var(--font-mono);font-weight:600;">${c.dosis}</td>
+      <td><span class="badge" style="background:${c.color}22;color:${c.color};">${c.riesgo}</span></td>
+    </tr>`).join('');
+};
+
+// ============================================================
+// MODALS
+// ============================================================
+const openModal  = id => document.getElementById(id).classList.add('open');
+const closeModal = id => document.getElementById(id).classList.remove('open');
+
+const openNewPacienteModal = () => {
+  document.getElementById('modal-pac-title').textContent = 'Nuevo Paciente';
+  document.getElementById('pac-id').value = '';
+  ['pac-doc','pac-nombres','pac-apellidos','pac-tel','pac-eps','pac-email'].forEach(id => document.getElementById(id).value = '');
+  openModal('modal-paciente');
+};
+
+const editPaciente = async (id) => {
+  try {
+    const p = await api('GET', `/pacientes/${id}`);
+    document.getElementById('modal-pac-title').textContent = 'Editar Paciente';
+    document.getElementById('pac-id').value        = p.id;
+    document.getElementById('pac-tipo-doc').value  = p.tipo_documento || 'CC';
+    document.getElementById('pac-doc').value       = p.numero_documento;
+    document.getElementById('pac-nombres').value   = p.nombres;
+    document.getElementById('pac-apellidos').value = p.apellidos;
+    document.getElementById('pac-tel').value       = p.telefono || '';
+    document.getElementById('pac-eps').value       = p.eps || '';
+    document.getElementById('pac-email').value     = p.email || '';
+    if (p.fecha_nacimiento) document.getElementById('pac-fnac').value = p.fecha_nacimiento.slice(0,10);
+    openModal('modal-paciente');
+  } catch (err) {
+    showToast('Error cargando paciente: ' + err.message, 'error');
+  }
+};
+
+const savePaciente = async () => {
+  const nombres   = document.getElementById('pac-nombres').value.trim();
+  const apellidos = document.getElementById('pac-apellidos').value.trim();
+  const doc       = document.getElementById('pac-doc').value.trim();
+  if (!nombres || !apellidos || !doc) { showToast('Complete los campos obligatorios', 'error'); return; }
+  const payload = {
+    numero_documento: doc,
+    tipo_documento:   document.getElementById('pac-tipo-doc').value,
+    nombres, apellidos,
+    fecha_nacimiento: document.getElementById('pac-fnac').value || null,
+    sexo:             document.getElementById('pac-sexo').value || null,
+    telefono:         document.getElementById('pac-tel').value || null,
+    email:            document.getElementById('pac-email').value || null,
+    eps:              document.getElementById('pac-eps').value || null,
+  };
+  const id = document.getElementById('pac-id').value;
+  try {
+    if (id) {
+      await api('PUT', `/pacientes/${id}`, payload);
+      showToast('Paciente actualizado correctamente', 'success');
+    } else {
+      await api('POST', '/pacientes', payload);
+      showToast('Paciente registrado correctamente', 'success');
+    }
+    closeModal('modal-paciente');
+    pacientesPage = 1;
+    loadPacientes();
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+};
+
+const deletePaciente = async (id) => {
+  if (!confirm('¿Eliminar este paciente?')) return;
+  try {
+    await api('DELETE', `/pacientes/${id}`);
+    showToast('Paciente eliminado', 'info');
+    loadPacientes();
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+};
+
+const openStockModal = (tipoNum) => {
+  if (tipoNum) document.getElementById('stock-med-id').value = tipoNum;
+  document.getElementById('stock-cantidad').value = '';
+  document.getElementById('stock-motivo').value   = '';
+  openModal('modal-stock');
+};
+
+const saveStock = async () => {
+  const medicamento_id = parseInt(document.getElementById('stock-med-id').value);
+  const tipo           = document.getElementById('stock-tipo').value;
+  const cantidad       = parseInt(document.getElementById('stock-cantidad').value);
+  const motivo         = document.getElementById('stock-motivo').value;
+  if (!cantidad || cantidad <= 0) { showToast('Ingrese una cantidad valida', 'error'); return; }
+  try {
+    const result = await api('PUT', '/dashboard/inventario/stock', { medicamento_id, tipo, cantidad, motivo });
+    showToast(`Stock actualizado a ${result.stockNuevo} dosis`, 'success');
+    closeModal('modal-stock');
+    loadInventario();
+  } catch (err) {
+    showToast('Error: ' + err.message, 'error');
+  }
+};
+
+// Cerrar modal al hacer clic fuera
+document.querySelectorAll('.modal-overlay').forEach(overlay => {
+  overlay.addEventListener('click', e => { if (e.target === overlay) overlay.classList.remove('open'); });
+});
+
+// ============================================================
+// RELOJ
+// ============================================================
+const startClock = () => {
+  const el   = document.getElementById('current-time');
+  const tick = () => { el.textContent = new Date().toLocaleString('es-CO', { weekday:'short', day:'2-digit', month:'short', hour:'2-digit', minute:'2-digit' }); };
+  tick(); setInterval(tick, 30000);
+};
+
+// ============================================================
+// ATAJOS DE TECLADO
+// ============================================================
+document.addEventListener('keydown', e => {
+  if (e.key === 'Enter' && document.getElementById('auth-screen').style.display !== 'none') doLogin();
+});
+
+// ============================================================
+// INICIO
+// ============================================================
+window.addEventListener('DOMContentLoaded', () => {
+  if (authToken && currentUser) showApp();
+});
+</script>
+</body>
+</html>
